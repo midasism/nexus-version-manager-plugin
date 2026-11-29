@@ -11,8 +11,6 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
-import com.intellij.ui.components.JBScrollPane
-import com.intellij.ui.table.JBTable
 import java.awt.BorderLayout
 import java.awt.FlowLayout
 import java.awt.Toolkit
@@ -24,7 +22,8 @@ import javax.swing.*
 class NexusVersionToolWindow(private val project: Project) {
     
     private val tableModel = VersionTableModel()
-    private val table = JBTable(tableModel)
+    private val versionTablePanel = VersionTablePanel(tableModel)
+    private val table = versionTablePanel.table
     private val refreshButton = JButton("刷新所有API模块")
     private val statusLabel = JLabel("点击刷新按钮加载API模块版本")
     
@@ -64,8 +63,7 @@ class NexusVersionToolWindow(private val project: Project) {
         
         // 中间表格
         setupTable()
-        val scrollPane = JBScrollPane(table)
-        panel.add(scrollPane, BorderLayout.CENTER)
+        panel.add(versionTablePanel, BorderLayout.CENTER)
         
         // 底部状态栏
         panel.add(statusLabel, BorderLayout.SOUTH)
@@ -105,15 +103,6 @@ class NexusVersionToolWindow(private val project: Project) {
     }
     
     private fun setupTable() {
-        table.setShowGrid(true)
-        table.autoResizeMode = JTable.AUTO_RESIZE_ALL_COLUMNS
-        
-        // 设置列宽: 模块名、版本号、类型、上传时间
-        table.columnModel.getColumn(0).preferredWidth = 200  // 模块名
-        table.columnModel.getColumn(1).preferredWidth = 150  // 版本号
-        table.columnModel.getColumn(2).preferredWidth = 80   // 类型
-        table.columnModel.getColumn(3).preferredWidth = 150  // 上传时间
-        
         // 双击复制版本号
         table.addMouseListener(object : MouseAdapter() {
             override fun mouseClicked(e: MouseEvent) {
@@ -199,6 +188,8 @@ class NexusVersionToolWindow(private val project: Project) {
                 
                 if (apiModules.isEmpty()) {
                     ApplicationManager.getApplication().invokeLater {
+                        versionTablePanel.setApiModules(apiModules)
+                        applyVersionFilter()
                         Messages.showInfoMessage(
                             project,
                             "未找到以-api结尾的Maven模块。\n\n请确保：\n1. 项目是Maven项目\n2. 包含以-api结尾的模块",
@@ -237,6 +228,11 @@ class NexusVersionToolWindow(private val project: Project) {
                 }
                 
                 ApplicationManager.getApplication().invokeLater {
+                    versionTablePanel.setApiModules(apiModules)
+                    if (allVersionsList.isNotEmpty()) {
+                        allVersions = VersionComparator.sortVersions(allVersionsList)
+                    }
+                    applyVersionFilter()
                     if (allVersionsList.isEmpty()) {
                         Messages.showWarningDialog(
                             project,
@@ -245,8 +241,6 @@ class NexusVersionToolWindow(private val project: Project) {
                         )
                         statusLabel.text = "未查询到版本"
                     } else {
-                        allVersions = VersionComparator.sortVersions(allVersionsList)
-                        applyVersionFilter()
                         statusLabel.text = "共找到 ${allVersionsList.size} 个版本，来自 ${apiModules.size} 个API模块"
                     }
                 }
@@ -255,10 +249,11 @@ class NexusVersionToolWindow(private val project: Project) {
     }
     
     private fun applyVersionFilter() {
+        val versions = versionTablePanel.versionsForLayout(allVersions)
         val filteredVersions = when {
-            releaseOnlyRadio.isSelected -> allVersions.filter { !it.isSnapshot }
-            snapshotOnlyRadio.isSelected -> allVersions.filter { it.isSnapshot }
-            else -> allVersions
+            releaseOnlyRadio.isSelected -> versions.filter { !it.isSnapshot }
+            snapshotOnlyRadio.isSelected -> versions.filter { it.isSnapshot }
+            else -> versions
         }
         
         tableModel.setVersions(filteredVersions)
@@ -270,7 +265,7 @@ class NexusVersionToolWindow(private val project: Project) {
         }
         
         if (allVersions.isNotEmpty()) {
-            statusLabel.text = "显示 $filterType: ${filteredVersions.size} 个（共 ${allVersions.size} 个）"
+            statusLabel.text = "显示 $filterType: ${filteredVersions.size} 个（共 ${versions.size} 个）"
         }
     }
     

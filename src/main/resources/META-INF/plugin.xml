@@ -4,14 +4,13 @@
     <vendor email="support@distinctclinic.com">Distinct Clinic</vendor>
     
     <description><![CDATA[
-    Maven版本管理插件，用于查询和管理私有Nexus仓库中的Maven包版本。
-    
-    主要功能：
+    Browse and manage Maven artifact versions hosted in private Nexus repositories.
+
     <ul>
-      <li>查询Nexus仓库中的Maven包版本列表</li>
-      <li>按版本号倒序展示</li>
-      <li>区分快照版本和正式版本</li>
-      <li>支持多模块Maven项目</li>
+      <li>List Maven artifact versions from Nexus.</li>
+      <li>View versions in descending order.</li>
+      <li>Filter release and snapshot versions.</li>
+      <li>Browse versions for API modules in multi-module Maven projects.</li>
     </ul>
     ]]></description>
     
